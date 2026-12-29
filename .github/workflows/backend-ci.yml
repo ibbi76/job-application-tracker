@@ -1,0 +1,41 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "26"
+          cache: maven
+
+      - name: Build and run tests
+        working-directory: server/job_tracker
+        run: ./mvnw -B clean verify
+
+      - name: Upload Jacoco coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-report
+          path: server/job_tracker/target/site/jacoco/
+          if-no-files-found: warn
+
+      - name: Upload Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: server/job_tracker/target/surefire-reports/
+          if-no-files-found: warn
