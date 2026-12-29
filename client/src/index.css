@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-stone-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+  }
+}
