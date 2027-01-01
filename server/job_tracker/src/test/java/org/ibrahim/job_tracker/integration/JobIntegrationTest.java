@@ -46,6 +46,7 @@ class JobIntegrationTest {
     private EntityManager entityManager;
 
     private Job createJob() {
+
         return new Job(
                 "Software Developer at Google",
                 "hybrid",
@@ -157,7 +158,6 @@ class JobIntegrationTest {
         String requestBody = """
                 
                 {
-                    "id" : %d,
                     "jobAndCompany": "Software Developer at Google",
                     "locationType": "hybrid",
                     "applicationStatus": "inactive",
@@ -168,11 +168,11 @@ class JobIntegrationTest {
                     "notes": "waiting for assessment"
                 }
                 
-                """.formatted(jobId);
+                """;
 
         flushAndClear();
 
-        mockMvc.perform(put("/api/jobs")
+        mockMvc.perform(put("/api/jobs/{id}", jobId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
                 .andExpect(status().isOk())
@@ -190,7 +190,6 @@ class JobIntegrationTest {
         assertEquals("inactive", retrieved.getApplicationStatus());
         assertEquals("declined", retrieved.getDecisionStatus());
         assertEquals("hybrid", retrieved.getLocationType());
-
     }
 
     @Test
@@ -309,12 +308,11 @@ class JobIntegrationTest {
 
         flushAndClear();
 
-        mockMvc.perform(put("/api/jobs")
+        mockMvc.perform(put("/api/jobs/{id}", jobId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         
                         {
-                            "id": %d,
                             "jobAndCompany": "Software Developer at Google",
                             "locationType": "hybrid",
                             "applicationStatus": "inactive",
@@ -325,7 +323,7 @@ class JobIntegrationTest {
                             "notes": "waiting for offer"
                         }
                         
-                        """.formatted(jobId)))
+                        """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(jobId))

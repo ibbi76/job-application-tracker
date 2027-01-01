@@ -1,11 +1,11 @@
 package org.ibrahim.job_tracker.controllers;
 
-import org.ibrahim.job_tracker.models.Job;
+import org.ibrahim.job_tracker.dto.JobRequest;
+import org.ibrahim.job_tracker.dto.JobResponse;
 import org.ibrahim.job_tracker.services.JobService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 
 import java.util.List;
 
@@ -13,29 +13,29 @@ import java.util.List;
 @RequestMapping("/api/jobs")
 public class JobController {
 
-    JobService jobService;
+    private final JobService jobService;
 
     public JobController(JobService jobService) {
         this.jobService = jobService;
     }
 
     @GetMapping
-    public ResponseEntity<List<Job>> getJobs() {
+    public ResponseEntity<List<JobResponse>> getJobs() {
         return ResponseEntity.ok(jobService.getJobs());
     }
 
     @PostMapping
-    public ResponseEntity<Job> saveJob(@RequestBody Job job){
-        return ResponseEntity.status(HttpStatus.CREATED).body(jobService.saveJob(job));
+    public ResponseEntity<JobResponse> saveJob(@RequestBody JobRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(jobService.saveJob(request));
     }
 
-    @PutMapping
-    public ResponseEntity<Job> updateJob(@RequestBody Job job){
-        return ResponseEntity.ok(jobService.updateJob(job));
+    @PutMapping("/{id}")
+    public ResponseEntity<JobResponse> updateJob(@PathVariable Integer id, @RequestBody JobRequest request){
+        return ResponseEntity.ok(jobService.updateJob(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteJob(@PathVariable int id){
+    public ResponseEntity<Void> deleteJob(@PathVariable Integer id){
         jobService.deleteJob(id);
         return ResponseEntity.noContent().build();
     }

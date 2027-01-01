@@ -1,5 +1,7 @@
 package org.ibrahim.job_tracker.controllers;
 
+import org.ibrahim.job_tracker.dto.JobRequest;
+import org.ibrahim.job_tracker.dto.JobResponse;
 import org.ibrahim.job_tracker.models.Job;
 import org.ibrahim.job_tracker.services.JobService;
 import org.junit.jupiter.api.Test;
@@ -28,32 +30,25 @@ class JobControllerTest {
     @MockitoBean
     private JobService jobService;
 
-    private Job createJob(Integer id) {
-        Job job = new Job(
-                "Software Developer at Google",
+    private JobResponse createJobResponse(Integer id, String jobAndCompany, String notes) {
+        return new JobResponse(
+                id,
+                jobAndCompany,
                 "hybrid",
                 "applied",
                 "pending",
                 LocalDate.parse("2026-10-06"),
                 LocalDate.parse("2026-10-13"),
-                "www.google.com",
-                "waiting for interview");
-
-        job.setId(id);
-
-        return job;
+                "www.example.com",
+                notes
+        );
     }
 
     @Test
     void shouldReturnAllJobsWhenJobsExist() throws Exception {
 
-        Job job1 = createJob(1);
-        Job job2 = createJob(2);
-
-        job2.setJobAndCompany("Software Developer at Amazon");
-        job2.setLocationType("site");
-        job2.setJobLink("www.amazon.com");
-        job2.setNotes("waiting for assessment");
+        JobResponse job1 = createJobResponse(1, "Software Developer at Google", "waiting for interview");
+        JobResponse job2 = createJobResponse(2, "Software Developer at Amazon", "waiting for assessment");
 
         when(jobService.getJobs()).thenReturn(List.of(job1, job2));
 
@@ -63,8 +58,8 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[0].jobAndCompany").value("Software Developer at Google"))
-                .andExpect(jsonPath("$[1].jobAndCompany").value("Software Developer at Amazon"));
+                .andExpect(jsonPath("$[0].jobAndCompany").value(job1.jobAndCompany()))
+                .andExpect(jsonPath("$[1].jobAndCompany").value(job2.jobAndCompany()));
 
         verify(jobService).getJobs();
     }
@@ -86,11 +81,20 @@ class JobControllerTest {
     @Test
     void shouldReturnSavedJobWhenJobIsSaved() throws Exception {
 
-        Job savedJob = createJob(1);
+        JobRequest expectedRequest = new JobRequest(
+                "Software Developer at Google",
+                "hybrid",
+                "applied",
+                "pending",
+                LocalDate.parse("2026-10-06"),
+                LocalDate.parse("2026-10-13"),
+                "www.example.com",
+                "waiting for interview"
+        );
 
-        ArgumentCaptor<Job> jobCaptor = ArgumentCaptor.forClass(Job.class);
+        JobResponse savedJob = createJobResponse(1, "Software Developer at Google", "waiting for interview");
 
-        when(jobService.saveJob(any(Job.class))).thenReturn(savedJob);
+        when(jobService.saveJob(any(JobRequest.class))).thenReturn(savedJob);
 
         mockMvc.perform(post("/api/jobs")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -103,7 +107,7 @@ class JobControllerTest {
                             "decisionStatus": "pending",
                             "dateApplied": "2026-10-06",
                             "followUpDate": "2026-10-13",
-                            "jobLink": "www.google.com",
+                            "jobLink": "www.example.com",
                             "notes": "waiting for interview"
                         }
                         
@@ -111,35 +115,36 @@ class JobControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.jobAndCompany").value("Software Developer at Google"));
+                .andExpect(jsonPath("$.jobAndCompany").value(savedJob.jobAndCompany()));
 
-        verify(jobService).saveJob(jobCaptor.capture());
-
-        Job capturedJob = jobCaptor.getValue();
-
-        assertEquals("Software Developer at Google", capturedJob.getJobAndCompany());
-        assertEquals("hybrid", capturedJob.getLocationType());
-        assertEquals("applied", capturedJob.getApplicationStatus());
-        assertEquals(LocalDate.parse("2026-10-06"), capturedJob.getDateApplied());
-        assertNull(capturedJob.getId());
+        verify(jobService).saveJob(expectedRequest);
     }
 
     @Test
     void shouldReturnUpdatedJobWhenJobIsUpdated() throws Exception {
 
-        Job updatedJob = createJob(1);
-        updatedJob.setNotes("waiting for offer");
+        Integer jobId = 1;
 
-        ArgumentCaptor<Job> jobCaptor = ArgumentCaptor.forClass(Job.class);
+        JobRequest expectedRequest = new JobRequest(
+                "Software Developer at Google",
+                "hybrid",
+                "applied",
+                "pending",
+                LocalDate.parse("2026-10-06"),
+                LocalDate.parse("2026-10-13"),
+                "www.google.com",
+                "accepted offer"
+        );
 
-        when(jobService.updateJob(any(Job.class))).thenReturn(updatedJob);
+        JobResponse expectedResponse = createJobResponse(jobId, "Software Developer at Google", "accepted offer");
 
-        mockMvc.perform(put("/api/jobs")
+        when(jobService.updateJob(jobId, expectedRequest)).thenReturn(expectedResponse);
+
+        mockMvc.perform(put("/api/jobs/{id}", jobId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         
                         {
-                            "id": 1,
                             "jobAndCompany": "Software Developer at Google",
                             "locationType": "hybrid",
                             "applicationStatus": "applied",
@@ -147,24 +152,17 @@ class JobControllerTest {
                             "dateApplied": "2026-10-06",
                             "followUpDate": "2026-10-13",
                             "jobLink": "www.google.com",
-                            "notes": "waiting for offer"
+                            "notes": "accepted offer"
                         }
                         
                         """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.jobAndCompany").value("Software Developer at Google"))
-                .andExpect(jsonPath("$.notes").value("waiting for offer"));
+                .andExpect(jsonPath("$.id").value(expectedResponse.id()))
+                .andExpect(jsonPath("$.jobAndCompany").value(expectedResponse.jobAndCompany()))
+                .andExpect(jsonPath("$.notes").value(expectedResponse.notes()));
 
-        verify(jobService).updateJob(jobCaptor.capture());
-
-        Job capturedJob = jobCaptor.getValue();
-
-        assertEquals("Software Developer at Google", capturedJob.getJobAndCompany());
-        assertEquals("hybrid", capturedJob.getLocationType());
-        assertEquals("waiting for offer", capturedJob.getNotes());
-        assertEquals(1, capturedJob.getId());
+        verify(jobService).updateJob(jobId, expectedRequest);
     }
 
     @Test
@@ -208,3 +206,14 @@ class JobControllerTest {
         verifyNoInteractions(jobService);
     }
 }
+
+/*
+"Software Developer at Google",
+"hybrid",
+"applied",
+"pending",
+LocalDate.parse("2026-10-06"),
+LocalDate.parse("2026-10-13"),
+"www.google.com",
+"waiting for interview"
+*/

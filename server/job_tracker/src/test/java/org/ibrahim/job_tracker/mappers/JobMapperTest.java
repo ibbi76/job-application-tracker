@@ -3,12 +3,12 @@ package org.ibrahim.job_tracker.mappers;
 import org.ibrahim.job_tracker.dto.JobRequest;
 import org.ibrahim.job_tracker.dto.JobResponse;
 import org.ibrahim.job_tracker.models.Job;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class JobMapperTest {
 
